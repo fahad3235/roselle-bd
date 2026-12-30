@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Roselle BD — মেস্তা / চুকাই গাইড</title>
+<meta name="description" content="Offline bilingual guide to roselle (mesta/chukai, Hibiscus sabdariffa) in Bangladesh: BJRI varieties, fibre and calyx planner, drying scaler, safety, log and quiz.">
+<link rel="stylesheet" href="css/styles.css"></head>
+<body>
+<header><div><h1 id="appTitle">Roselle BD</h1><p id="appSub"></p></div>
+<button id="langBtn" type="button">বাংলা</button></header>
+<nav id="tabs" role="tablist"></nav>
+<main>
+<section id="tab-guide" class="tab"><div id="facts" class="grid"></div></section>
+<section id="tab-varieties" class="tab" hidden>
+ <div class="controls"><input id="varSearch" type="search"><select id="varCat">
+ <option value="all">All</option><option value="vegetable">Vegetable</option>
+ <option value="fibre">Fibre</option><option value="lookalike">Look-alike</option></select></div>
+ <p id="varEmpty" hidden></p><div id="varieties" class="grid"></div></section>
+<section id="tab-plan" class="tab" hidden>
+ <form novalidate id="areaForm" class="card"><h2 data-i="areaT"></h2>
+  <label><span data-i="area"></span><input id="area" type="number" min="0.01" step="0.01" value="33"></label>
+  <label><span data-i="unit"></span><select id="unit">
+   <option value="decimal">Decimal (শতাংশ)</option><option value="bigha">Bigha (বিঘা = 33 decimal)</option>
+   <option value="acre">Acre</option><option value="hectare">Hectare</option></select></label>
+  <label><span data-i="goal"></span><select id="goal">
+   <option value="calyx">Calyx (vegetable type)</option><option value="fibre">Fibre (altissima type)</option></select></label>
+  <button type="submit" data-i="calc"></button><p class="err" id="areaErr"></p><div id="areaOut"></div></form>
+ <form novalidate id="spaceForm" class="card"><h2 data-i="spaceT"></h2>
+  <label><span data-i="rowCm"></span><input id="rowCm" type="number" min="10" step="1" value="60"></label>
+  <label><span data-i="plantCm"></span><input id="plantCm" type="number" min="10" step="1" value="60"></label>
+  <button type="submit" data-i="calc"></button><p class="err" id="spaceErr"></p><div id="spaceOut"></div></form>
+ <form novalidate id="dryForm" class="card"><h2 data-i="dryT"></h2>
+  <label><span data-i="freshKg"></span><input id="freshKg" type="number" min="0.1" step="0.1" value="100"></label>
+  <label><span data-i="method"></span><select id="dryMethod">
+   <option value="bau">BAU trial ratio (~4.0%)</option>
+   <option value="pabna">Pabna grower report (~9.1%)</option></select></label>
+  <label><span data-i="gramsPerCup"></span><input id="gramsPerCup" type="number" min="0.5" step="0.5" value="2"></label>
+  <button type="submit" data-i="calc"></button><p class="err" id="dryErr"></p><div id="dryOut"></div></form>
+ <form novalidate id="sowForm" class="card"><h2 data-i="sowT"></h2>
+  <label><span data-i="sowDate"></span><input id="sowDate" type="date"></label>
+  <button type="submit" data-i="calc"></button><p class="err" id="sowErr"></p><div id="sowOut"></div></form>
+</section>
+<section id="tab-safety" class="tab" hidden><div id="safety" class="grid"></div></section>
+<section id="tab-log" class="tab" hidden>
+ <form novalidate id="logForm" class="card"><h2 data-i="logT"></h2>
+  <label><span data-i="date"></span><input id="logDate" type="date"></label>
+  <label><span data-i="kind"></span><select id="logKind">
+   <option value="sow">Sowing</option><option value="leaf">Leaf harvest</option>
+   <option value="calyx-fresh">Fresh calyx</option><option value="calyx-dry">Dry calyx</option>
+   <option value="fibre">Fibre</option><option value="sale">Sale</option></select></label>
+  <label><span data-i="kg"></span><input id="logKg" type="number" min="0.01" step="0.01"></label>
+  <label><span data-i="note"></span><input id="logNote" type="text" maxlength="120"></label>
+  <button type="submit" data-i="add"></button><p class="err" id="logErr"></p></form>
+ <div id="logList"></div>
+ <div class="card"><button id="exportBtn" type="button" data-i="export"></button>
+ <textarea id="importText" rows="4"></textarea>
+ <button id="importBtn" type="button" data-i="import"></button>
+ <button id="eraseBtn" type="button" data-i="erase"></button><p class="err" id="ioErr"></p></div>
+</section>
+<section id="tab-quiz" class="tab" hidden><div id="quiz"></div>
+<button id="quizBtn" type="button" data-i="check"></button><p id="quizOut"></p></section>
+</main>
+<footer id="foot"></footer>
+<script src="js/core.js"></script><script src="js/app.js"></script>
+</body></html>

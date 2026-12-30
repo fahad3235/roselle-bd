@@ -1,0 +1,75 @@
+import { spawn } from "node:child_process"; import fs from "node:fs"; import os from "node:os"; import path from "node:path";
+const shell = fs.readdirSync(path.join(os.homedir(), ".cache/ms-playwright")).find((d) => d.startsWith("chromium_headless_shell"));
+const bin = path.join(os.homedir(), ".cache/ms-playwright", shell, "chrome-linux", "headless_shell");
+const url = "file://" + path.resolve("index.html"); let pass = 0, fail = 0;
+const check = (n, ok) => { ok ? pass++ : fail++; console.log(ok ? "ok" : "FAIL", n); };
+for (const width of [1280, 390]) {
+  const port = width === 1280 ? 9991 : 9992;
+  const chrome = spawn(bin, ["--headless", "--no-sandbox", "--disable-gpu", `--remote-debugging-port=${port}`, "about:blank"], { stdio: "ignore" });
+  try {
+    let targets; for (let i = 0; i < 50; i++) { try { targets = await (await fetch(`http://127.0.0.1:${port}/json`)).json(); break; } catch { await new Promise((r) => setTimeout(r, 200)); } }
+    const ws = new WebSocket(targets[0].webSocketDebuggerUrl); await new Promise((r) => ws.onopen = r);
+    let id = 0; const pending = new Map(), errors = [], net = [];
+    ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); }
+      if (m.method === "Runtime.exceptionThrown") errors.push(m.params.exceptionDetails.text);
+      if (m.method === "Network.requestWillBeSent" && /^https?:/.test(m.params.request.url)) net.push(m.params.request.url); };
+    const send = (method, params = {}) => new Promise((res) => { const i = ++id; pending.set(i, res); ws.send(JSON.stringify({ id: i, method, params })); });
+    await send("Runtime.enable"); await send("Network.enable"); await send("Page.enable");
+    await send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: width < 500 });
+    await send("Page.navigate", { url }); await new Promise((r) => setTimeout(r, 700));
+    const ev = async (expr) => { const r = await send("Runtime.evaluate", { expression: expr, returnByValue: true }); return r.result?.result?.value; };
+    await ev(`localStorage.clear();location.reload()`); await new Promise((r) => setTimeout(r, 500));
+    check(`${width} title`, await ev(`document.title.includes("Roselle BD")`));
+    check(`${width} 6 tabs`, await ev(`document.querySelectorAll("#tabs button").length===6`));
+    check(`${width} bangla visible`, await ev(`document.body.textContent.includes("মেস্তা")`));
+    check(`${width} 8 fact cards`, await ev(`document.querySelectorAll("#facts .card").length===8`));
+    check(`${width} BD stat shown`, await ev(`document.getElementById("facts").textContent.includes("2.8")`));
+    check(`${width} no overflow`, await ev(`document.documentElement.scrollWidth<=${width}+1`));
+    await ev(`document.querySelector('[data-tab="varieties"]').click()`);
+    check(`${width} varieties 8 cards`, await ev(`document.querySelectorAll("#varieties .card").length===8`));
+    await ev(`document.getElementById("varCat").value="fibre";document.getElementById("varCat").dispatchEvent(new Event("change"))`);
+    check(`${width} varieties fibre filter 3`, await ev(`document.querySelectorAll("#varieties .card").length===3`));
+    await ev(`document.querySelector("[data-fav]").click()`);
+    check(`${width} favourite persisted`, await ev(`JSON.parse(localStorage.getItem("roselle-bd-favs")).length===1`));
+    await ev(`document.getElementById("varCat").value="all";document.getElementById("varCat").dispatchEvent(new Event("change"));document.getElementById("varSearch").value="কেনাফ";document.getElementById("varSearch").dispatchEvent(new Event("input"))`);
+    check(`${width} bangla search finds kenaf`, await ev(`document.querySelectorAll("#varieties .card").length===1`));
+    await ev(`document.getElementById("varSearch").value="zzzz";document.getElementById("varSearch").dispatchEvent(new Event("input"))`);
+    check(`${width} varieties empty state`, await ev(`document.querySelectorAll("#varieties .card").length===0&&!document.getElementById("varEmpty").hidden`));
+    await ev(`document.querySelector('[data-tab="plan"]').click();document.getElementById("area").value="1";document.getElementById("unit").value="hectare";document.getElementById("goal").value="calyx";document.getElementById("areaForm").requestSubmit()`);
+    check(`${width} calyx 17,150/690`, await ev(`document.getElementById("areaOut").textContent.includes("17,150")&&document.getElementById("areaOut").textContent.includes("690")`));
+    await ev(`document.getElementById("goal").value="fibre";document.getElementById("areaForm").requestSubmit()`);
+    check(`${width} fibre 2,800`, await ev(`document.getElementById("areaOut").textContent.includes("2,800")`));
+    await ev(`document.getElementById("rowCm").value="60";document.getElementById("plantCm").value="60";document.getElementById("spaceForm").requestSubmit()`);
+    check(`${width} plants 27,778`, await ev(`document.getElementById("spaceOut").textContent.includes("27,778")`));
+    await ev(`document.getElementById("freshKg").value="100";document.getElementById("dryMethod").value="bau";document.getElementById("gramsPerCup").value="2";document.getElementById("dryForm").requestSubmit()`);
+    check(`${width} dry cups 2,011`, await ev(`document.getElementById("dryOut").textContent.includes("2,011")`));
+    await ev(`document.getElementById("sowDate").value="2026-04-01";document.getElementById("sowForm").requestSubmit()`);
+    check(`${width} sow fibre 2026-07-30`, await ev(`document.getElementById("sowOut").textContent.includes("2026-07-30")`));
+    await ev(`document.getElementById("area").value="-1";document.getElementById("areaForm").requestSubmit()`);
+    check(`${width} area invalid rejected`, await ev(`document.getElementById("areaErr").textContent.length>0`));
+    await ev(`document.querySelector('[data-tab="safety"]').click()`);
+    check(`${width} safety 6 cards`, await ev(`document.querySelectorAll("#safety .card").length===6`));
+    await ev(`document.querySelector("[data-safety]").click()`);
+    check(`${width} safety persisted`, await ev(`JSON.parse(localStorage.getItem("roselle-bd-safety")).length===1`));
+    await ev(`document.querySelector('[data-tab="log"]').click()`);
+    check(`${width} log empty`, await ev(`document.body.textContent.includes("No entries yet")`));
+    await ev(`document.getElementById("logDate").value="2026-12-20";document.getElementById("logKind").value="fibre";document.getElementById("logKg").value="30";document.getElementById("logForm").requestSubmit()`);
+    check(`${width} log persisted`, await ev(`JSON.parse(localStorage.getItem("roselle-bd-log")).length===1`));
+    await ev(`document.getElementById("logDate").value="2099-01-01";document.getElementById("logForm").requestSubmit()`);
+    check(`${width} log future rejected`, await ev(`JSON.parse(localStorage.getItem("roselle-bd-log")).length===1&&document.getElementById("logErr").textContent.length>0`));
+    await ev(`document.getElementById("exportBtn").click()`);
+    check(`${width} export has app tag`, await ev(`document.getElementById("importText").value.includes("roselle-bd")`));
+    await ev(`document.querySelector('[data-tab="quiz"]').click()`);
+    check(`${width} quiz 8 questions`, await ev(`document.querySelectorAll(".quiz-q").length===8`));
+    await ev(`QUIZ.forEach((q,i)=>document.querySelector('input[name="q'+i+'"][value="'+q.a+'"]').click());document.getElementById("quizBtn").click()`);
+    check(`${width} quiz perfect score`, await ev(`document.getElementById("quizOut").textContent.includes("8 / 8")`));
+    await ev(`document.getElementById("langBtn").click()`);
+    check(`${width} bangla UI`, await ev(`document.getElementById("appSub").textContent.includes("বাংলাদেশে")`));
+    check(`${width} no overflow bangla`, await ev(`document.documentElement.scrollWidth<=${width}+1`));
+    check(`${width} zero network`, net.length === 0);
+    check(`${width} zero page errors`, errors.length === 0);
+    ws.close();
+  } finally { chrome.kill(); }
+}
+console.log(`\n${pass}/${pass + fail} smoke checks passed`);
+process.exit(fail ? 1 : 0);
